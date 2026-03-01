@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Travel Guidance App</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --accent-dark: #0891b2;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --border: #1f2937;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 20% 20%, #1e293b, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    .card {
+      background: color-mix(in oklab, var(--card) 95%, black);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      line-height: 1.2;
+    }
+
+    p.subtitle {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 740px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0b1220;
+      color: var(--text);
+      padding: 11px 12px;
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    button {
+      cursor: pointer;
+      background: linear-gradient(120deg, var(--accent), var(--accent-dark));
+      border: none;
+      font-weight: 700;
+      margin-top: 10px;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+      filter: none;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      background: #0b1324;
+      border: 1px solid #24324a;
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .status.ok {
+      color: var(--ok);
+    }
+
+    #result {
+      white-space: pre-wrap;
+      line-height: 1.6;
+      font-size: 0.96rem;
+      margin-top: 8px;
+    }
+
+    .small {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <h1>🌍 AI Travel Guidance App</h1>
+      <p class="subtitle">Generate smart itinerary ideas, local tips, and budget guidance in seconds.</p>
+    </section>
+
+    <section class="card">
+      <div class="grid">
+        <div>
+          <label for="destination">Destination</label>
+          <input id="destination" placeholder="e.g. Kyoto, Japan" />
+        </div>
+        <div>
+          <label for="days">Trip length (days)</label>
+          <input id="days" type="number" min="1" max="30" value="5" />
+        </div>
+        <div>
+          <label for="budget">Budget style</label>
+          <select id="budget">
+            <option value="budget">Budget</option>
+            <option value="mid-range" selected>Mid-range</option>
+            <option value="luxury">Luxury</option>
+          </select>
+        </div>
+        <div>
+          <label for="travelStyle">Travel style</label>
+          <select id="travelStyle">
+            <option>Culture & history</option>
+            <option>Food exploration</option>
+            <option>Nature & outdoors</option>
+            <option>Adventure</option>
+            <option>Relaxation</option>
+            <option>Family-friendly</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="preferences" style="margin-top: 10px;">Interests / preferences</label>
+      <textarea id="preferences" placeholder="e.g. vegetarian food, photography spots, avoid long hikes"></textarea>
+
+      <label for="apiKey" style="margin-top: 10px;">OpenAI API key (optional, for live AI response)</label>
+      <input id="apiKey" type="password" placeholder="sk-..." />
+      <p class="small">If no key is entered, the app generates an offline smart template response.</p>
+
+      <button id="generateBtn">Generate Travel Guide</button>
+      <p id="status" class="status"></p>
+      <div class="chip-list" id="highlights"></div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top: 0;">Your Travel Plan</h2>
+      <div id="result">Your AI travel guidance will appear here.</div>
+    </section>
+  </main>
+
+  <script>
+    const destinationEl = document.getElementById('destination');
+    const daysEl = document.getElementById('days');
+    const budgetEl = document.getElementById('budget');
+    const travelStyleEl = document.getElementById('travelStyle');
+    const preferencesEl = document.getElementById('preferences');
+    const apiKeyEl = document.getElementById('apiKey');
+    const btn = document.getElementById('generateBtn');
+    const resultEl = document.getElementById('result');
+    const statusEl = document.getElementById('status');
+    const highlightsEl = document.getElementById('highlights');
+
+    function updateHighlights(destination, days, budget, style) {
+      const chips = [
+        `📍 ${destination || 'Destination pending'}`,
+        `🗓️ ${days} days`,
+        `💰 ${budget}`,
+        `🎯 ${style}`,
+      ];
+      highlightsEl.innerHTML = chips.map((c) => `<span class="chip">${c}</span>`).join('');
+    }
+
+    function buildOfflineGuide(destination, days, budget, style, preferences) {
+      const pace = days <= 3 ? 'fast-paced highlights' : days <= 6 ? 'balanced exploration' : 'slow immersive experience';
+      const budgetTips = {
+        budget: 'Use public transport, free walking tours, and local street food markets.',
+        'mid-range': 'Mix boutique stays with local eateries and book top attractions in advance.',
+        luxury: 'Reserve premium hotels, private transfers, and curated local experiences.',
+      };
+
+      return `
+✨ AI Travel Guidance (Offline Smart Mode)
+
+Destination: ${destination}
+Trip Length: ${days} days
+Style: ${style}
+Pace: ${pace}
+
+Suggested Plan:
+- Day 1: Arrival + easy orientation walk in a central neighborhood.
+- Day 2: Main landmarks and cultural experiences.
+- Day 3: Local food route with one hidden-gem area.
+- Day 4+: Theme days matching your style (${style.toLowerCase()}).
+
+Budget Strategy (${budget}):
+- ${budgetTips[budget]}
+
+Personalization Based on Your Preferences:
+- ${preferences || 'No extra preferences provided. Add preferences for more custom ideas.'}
+
+Safety & Practical Tips:
+- Keep digital and printed copies of important documents.
+- Save offline maps and emergency contacts.
+- Learn basic local phrases and cultural etiquette.
+
+Next Step:
+Add an OpenAI API key to get a deeper, city-specific AI itinerary with restaurant and timing suggestions.
+      `.trim();
+    }
+
+    async function generateWithOpenAI(apiKey, prompt) {
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          temperature: 0.7,
+          messages: [
+            {
+              role: 'system',
+              content: 'You are a professional travel planner. Provide concise, useful, day-by-day guidance with local tips and realistic budgeting advice.',
+            },
+            {
+              role: 'user',
+              content: prompt,
+            },
+          ],
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`OpenAI API error (${response.status}): ${errorText}`);
+      }
+
+      const data = await response.json();
+      return data.choices?.[0]?.message?.content?.trim() || 'No response content received.';
+    }
+
+    btn.addEventListener('click', async () => {
+      const destination = destinationEl.value.trim();
+      const days = Number(daysEl.value) || 1;
+      const budget = budgetEl.value;
+      const style = travelStyleEl.value;
+      const preferences = preferencesEl.value.trim();
+      const apiKey = apiKeyEl.value.trim();
+
+      updateHighlights(destination, days, budget, style);
+
+      if (!destination) {
+        statusEl.textContent = 'Please add a destination.';
+        statusEl.className = 'status error';
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = apiKey ? 'Generating AI guide from OpenAI...' : 'Generating offline smart guide...';
+      statusEl.className = 'status';
+
+      const prompt = `Create a ${days}-day travel guide for ${destination}.\nBudget: ${budget}.\nTravel style: ${style}.\nPreferences: ${preferences || 'none provided'}\n\nInclude:\n1) A day-by-day itinerary\n2) Local food suggestions\n3) Approx daily budget range\n4) Two safety tips\n5) One packing tip.`;
+
+      try {
+        let content;
+        if (apiKey) {
+          content = await generateWithOpenAI(apiKey, prompt);
+          statusEl.textContent = 'Guide generated successfully with OpenAI.';
+          statusEl.className = 'status ok';
+        } else {
+          content = buildOfflineGuide(destination, days, budget, style, preferences);
+          statusEl.textContent = 'Offline smart guide generated. Add API key for richer live AI output.';
+          statusEl.className = 'status ok';
+        }
+
+        resultEl.textContent = content;
+      } catch (error) {
+        statusEl.textContent = String(error.message || error);
+        statusEl.className = 'status error';
+        resultEl.textContent = buildOfflineGuide(destination, days, budget, style, preferences);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    updateHighlights('', Number(daysEl.value), budgetEl.value, travelStyleEl.value);
+  </script>
+</body>
+</html>
